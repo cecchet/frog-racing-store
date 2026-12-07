@@ -198,7 +198,7 @@ function recStorePrice(product) {
   const regular = product.variants && product.variants.length ? product.variants.map((v) => v.price) : [product.price];
   const prices = regular.map((price) => currentPrice(product, price));
   const lowest = Math.min(...prices);
-  return { lowest, regular: Math.min(...regular), varies: Math.max(...prices) > lowest };
+  return { lowest, regular: product.listPrice || Math.min(...regular), varies: Math.max(...prices) > lowest };
 }
 
 function recFirstSentence(text) {
@@ -222,7 +222,7 @@ function recBuildStoreItem(product) {
     `<span class="rec-price">${varies ? `<span class="rec-from">From</span> ` : ""}<b class="rec-now">${recMoney(lowest)}</b>` +
     `${onSale ? ` <s class="rec-was">${recMoney(regular)}</s>` : ""}</span>` +
     `<span class="rec-tags"><span class="rec-tag">Frog Racing store</span>` +
-    `${onSale ? `<span class="rec-tag rec-tag-deal">${SALE.name}</span>` : ""}</span>` +
+    `${onSale ? `<span class="rec-tag rec-tag-deal">${saleLabel()}</span>` : ""}</span>` +
     `</span>`;
   return link;
 }

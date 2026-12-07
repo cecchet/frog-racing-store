@@ -382,10 +382,16 @@ const PRODUCTS = [
     category: "3d-art",
     pageUrl: "https://www.frogracing.us/store/3d-art/climb-to-the-clouds-3d-art",
     name: "Climb to the Clouds Limited Edition",
+    // Frog Racing YouTube videos about this product: shown as the YouTube logo on its card.
+    videos: [
+      { id: "UwWjM6NE0v8", title: "CTTC 2026 Limited edition Pieces 25 - 51" },
+    ],
     images: ["images/cttc-limited-edition/front.jpg", "images/cttc-limited-edition/detail.jpg"],
     description: "A unique piece of art limited to 100 copies, each individually numbered from 1/100 to 100/100, created to raise funds for SCCNH to organize Mt Washington Climb to the Clouds 2026. The 3D road features mile markers embossed in the edge, Glow in the Dark start line, twin bridge, and summit mountain. The base plate features the Climb to the Clouds 2026 logo and the piece's unique number in Glow in the Dark green, plus the names of the main spectator points (Start, Signal Corps, Cragway, and Cow Pasture). The mountain pillar is embossed with Mt Washington and its altitude. Includes 2D cutouts of the road, with a CTTC Launch Limited Edition print embedded on the back. Currently only shipping to the USA; contact sales@frogracing.us for international shipping.",
-    price: 105.00,
-    shipping: { first: 20.00, additional: 10.00 },
+    // Promotion with no end date: on sale at $20 (shipping $15), shown against the $105 list price.
+    price: 20.00,
+    listPrice: 105.00,
+    shipping: { first: 15.00, additional: 10.00 },
   },
   {
     id: "neha-cttc-plaque",
@@ -428,6 +434,11 @@ const SALE = {
     "cttc-limited-edition": { price: 20.00, shipping: { first: 15.00 } },
   },
 };
+
+// A product with a `listPrice` is shown as marked down from it, sale or not. The label on its badge:
+function saleLabel() {
+  return saleActive() ? SALE.name : "Special price";
+}
 
 function saleActive() {
   return Date.now() < Date.parse(SALE.ends);

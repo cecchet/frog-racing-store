@@ -305,7 +305,7 @@ function buildProductCard(product) {
   card.id = `product-${product.id}`; // lets other pages link straight to this card
 
   const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
-  const regular = hasVariants ? Math.min(...product.variants.map((v) => v.price)) : product.price;
+  const regular = product.listPrice || (hasVariants ? Math.min(...product.variants.map((v) => v.price)) : product.price);
   const now = hasVariants
     ? Math.min(...product.variants.map((v) => currentPrice(product, v.price)))
     : currentPrice(product, product.price);
@@ -315,7 +315,7 @@ function buildProductCard(product) {
     ? `<s class="was-price">$${regular.toFixed(2)}${plus}</s> $${now.toFixed(2)}${plus}`
     : `$${now.toFixed(2)}${plus}`;
   const badgeHtml = onSale
-    ? `<span class="deal-badge">${SALE.name} &minus;${Math.round((1 - now / regular) * 100)}%</span>`
+    ? `<span class="deal-badge">${saleLabel()} &minus;${Math.round((1 - now / regular) * 100)}%</span>`
     : "";
   // Always start on the product's own cover photo(s), not a specific
   // variant's - once the shopper picks a variant, the select's "change"
