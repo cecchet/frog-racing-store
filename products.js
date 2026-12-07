@@ -362,6 +362,10 @@ const PRODUCTS = [
     category: "3d-art",
     pageUrl: "https://www.frogracing.us/store/3d-art/women-in-motorsports-hillclimb-art",
     name: "Pikes Peak Women in Motorsports Edition",
+    // Frog Racing YouTube videos about this product: shown as the YouTube logo on its card.
+    videos: [
+      { id: "KsFj0vPtTpg", title: "Pikes Peak Frog Racing 3D Art" },
+    ],
     images: ["images/wim-pikes-peak-plaque/front.jpg", "images/wim-pikes-peak-plaque/detail.jpg"],
     description: "A special edition 3D print of the Pikes Peak hillclimb race celebrating women in motorsports and the 40th anniversary of Michele Mouton's victory in the Audi S1 at Pikes Peak, alongside the Frog Racing all-women team running in 2026. The Start Line arch, Glen Cove house, and mountain summit are printed in Glow in the Dark filament. Includes a 2D cutout of the road through the plate (can be hung on a wall) and an embossed Frog Racing logo on the back. Designed and manufactured in the USA with PLA filament (avoid temperatures above 120F). Currently only shipping to the USA; contact sales@frogracing.us for international shipping.",
     price: 80.00,
