@@ -28,6 +28,7 @@ function logOrderToSheet(details, lines, subtotal, shippingCost, total) {
     subtotal: subtotal.toFixed(2),
     shipping: shippingCost.toFixed(2),
     total: total.toFixed(2),
+    holidayAcknowledged: holidayActive() ? `ships ${HOLIDAY.resumeLabel}` : "",
     items: lines.map((line) => ({
       product: line.product.name,
       variant: line.variant ? line.variant.label : "",
@@ -63,7 +64,10 @@ function saveCart(cart) {
 
 // Cart is keyed by "productId" or "productId::variantId" for variant products.
 let cart = loadCart();
+// Ticked by the buyer when ordering during the holiday break; asked again for each order.
+let holidayAck = false;
 let paypalButtonsInstance = null;
+let holidayActions = null; // PayPal's on/off switch for the buttons, set while ordering during the holiday break
 
 function findProduct(id) {
   return PRODUCTS.find((p) => p.id === id);
@@ -462,6 +466,16 @@ function renderProducts() {
   const catalog = document.getElementById("catalog");
   catalog.innerHTML = "";
 
+  if (holidayNoticeActive()) {
+    const notice = document.createElement("div");
+    notice.className = "holiday-banner";
+    notice.innerHTML = holidayActive()
+      ? `<strong>We are away for the holidays</strong> <span>Nothing ships until ${HOLIDAY.resumeLabel}. Orders placed now will ship starting ${HOLIDAY.resumeLabel}.</span>`
+      : `<strong>Holiday shipping break</strong> <span>We are away for the holidays and will not ship ${HOLIDAY.breakLabel}. ` +
+        `Orders placed during that time will ship starting ${HOLIDAY.resumeLabel}.</span>`;
+    catalog.appendChild(notice);
+  }
+
   if (saleActive()) {
     const banner = document.createElement("div");
     banner.className = "sale-banner";
@@ -537,7 +551,24 @@ function renderCart() {
     <div class="row"><span>Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
     <div class="row"><span>Shipping</span><span>$${shipping.toFixed(2)}</span></div>
     <div class="row grand"><span>Total</span><span>$${total.toFixed(2)}</span></div>
+    ${
+      holidayActive()
+        ? `<label class="holiday-ack"><input type="checkbox" id="holiday-ack"${holidayAck ? " checked" : ""}>` +
+          `<span>We are away for the holidays and not shipping until ${HOLIDAY.resumeLabel}. ` +
+          `I understand my order will ship starting ${HOLIDAY.resumeLabel}.</span></label>` +
+          `<p class="holiday-ack-error" id="holiday-ack-error" hidden>Please tick the box above to place your order.</p>`
+        : ""
+    }
   `;
+  const ackBox = document.getElementById("holiday-ack");
+  if (ackBox) {
+    ackBox.addEventListener("change", () => {
+      holidayAck = ackBox.checked;
+      document.getElementById("holiday-ack-error").hidden = true;
+      if (holidayAck) holidayActions && holidayActions.enable();
+      else holidayActions && holidayActions.disable();
+    });
+  }
 
   updateCartCount();
   renderPayPalButtons();
@@ -557,8 +588,24 @@ function renderPayPalButtons() {
     return;
   }
 
+  holidayActions = null;
   paypalButtonsInstance = paypal.Buttons({
     style: { layout: "vertical", color: "gold", label: "paypal" },
+    // During the holiday break the buttons stay off until the shipping notice is acknowledged.
+    onInit: (data, actions) => {
+      if (holidayActive()) {
+        holidayActions = actions;
+        if (!holidayAck) actions.disable();
+      }
+    },
+    onClick: (data, actions) => {
+      if (holidayActive() && !holidayAck) {
+        const error = document.getElementById("holiday-ack-error");
+        if (error) error.hidden = false;
+        return actions.reject();
+      }
+      return actions.resolve();
+    },
     createOrder: (data, actions) => {
       const lines = cartLines();
       const subtotal = cartSubtotal();
@@ -568,6 +615,8 @@ function renderPayPalButtons() {
       return actions.order.create({
         purchase_units: [
           {
+            // Kept on the PayPal order as our record that the buyer accepted the later ship date.
+            ...(holidayActive() ? { description: `Holiday notice acknowledged: ships ${HOLIDAY.resumeLabel}` } : {}),
             amount: {
               value: total.toFixed(2),
               currency_code: "USD",
@@ -594,6 +643,7 @@ function renderPayPalButtons() {
       return actions.order.capture().then((details) => {
         logOrderToSheet(details, lines, subtotal, shipping, total);
         cart = {};
+        holidayAck = false;
         saveCart(cart);
         renderCart();
         renderProducts();
@@ -628,13 +678,22 @@ renderNav();
 renderProducts();
 renderCart();
 
-// A page left open past the end of the sale goes back to regular prices, matching what checkout charges.
-if (saleActive()) {
+// A page left open when the sale ends or the holiday break starts or ends is redrawn at that moment,
+// so what it shows matches what checkout does.
+function scheduleRefresh() {
+  const now = Date.now();
+  const next = [SALE.ends, HOLIDAY.from, HOLIDAY.until].map((t) => Date.parse(t)).filter((t) => t > now).sort((a, b) => a - b)[0];
+  if (!next) return;
+  // setTimeout can't wait longer than about 24 days: wake up early and look again.
   setTimeout(() => {
-    renderProducts();
-    renderCart();
-  }, Date.parse(SALE.ends) - Date.now() + 1000);
+    if (Date.now() >= next) {
+      renderProducts();
+      renderCart();
+    }
+    scheduleRefresh();
+  }, Math.min(next - now + 1000, 2 ** 31 - 1));
 }
+scheduleRefresh();
 
 // The Recommended page's Cart button links here.
 if (new URLSearchParams(location.search).get("cart") === "open") openCart();

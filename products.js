@@ -442,6 +442,27 @@ function currentPrice(product, regular) {
   return Math.round(regular * (100 - off)) / 100;
 }
 
+// ---- Holiday break ----------------------------------------------------------------------------
+// We are away and nothing ships from `from` until `until`. The store announces it from now on, and
+// an order placed inside the break needs the buyer's acknowledgement at checkout (app.js).
+const HOLIDAY = {
+  from: "2026-12-17T00:00:00-05:00", // start of December 17, US Eastern time
+  until: "2027-01-03T00:00:00-05:00", // shipping resumes January 3
+  breakLabel: "December 17 through January 2",
+  resumeLabel: "January 3",
+};
+
+// The announcement shows until shipping has resumed.
+function holidayNoticeActive() {
+  return Date.now() < Date.parse(HOLIDAY.until);
+}
+
+// True for an order placed during the break.
+function holidayActive() {
+  const now = Date.now();
+  return now >= Date.parse(HOLIDAY.from) && now < Date.parse(HOLIDAY.until);
+}
+
 function currentShipping(product) {
   const regular = product.shipping || DEFAULT_SHIPPING;
   const own = saleActive() && SALE.products[product.id];
